@@ -366,3 +366,35 @@ input.field:focus { border-color: var(--ink, #1C1C1C); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ---------- Обновлённая визуальная система SoloFit ---------- */
+.app { max-width: 520px; padding-left: 18px; padding-right: 18px; }
+.topbar { margin: 10px 2px 22px; }
+.brand { font-size: 25px; }
+.hero { min-height: 194px; padding: 22px 18px; }
+.card { padding: 18px; }
+.card h2 { font-size: 17px; letter-spacing: -.02em; }
+.view { gap: 16px; }
+.goal-strip { min-height: 48px; }
+.meal-head h2 { margin: 0; }
+.add-btn { transition: background .18s ease, border-color .18s ease, transform .18s ease; }
+.add-btn:active, .btn:active, .pill:active { transform: scale(.985); }
+.ex { transition: border-color .18s ease, background .18s ease; }
+.set { min-width: 38px; }
+.tabbar { bottom: max(12px, env(safe-area-inset-bottom)); width: min(484px, calc(100% - 28px)); padding: 7px; }
+.tabbar button { min-height: 44px; }
+.sheet { max-height: min(88vh, 760px); overflow-y: auto; }
+.food-list { max-height: 48vh; }
+.profile-chip { min-height: 40px; }
+
+@media (min-width: 600px) {
+  .app { padding-top: 26px; }
+  .hero { grid-template-columns: 164px 1fr; }
+  :root { --ring-size: 164px; }
+}
+@media (max-width: 380px) {
+  .app { padding-left: 14px; padding-right: 14px; }
+  .hero { padding: 18px 14px; }
+  .ring-center b { font-size: 24px; }
+  .macro-row { grid-template-columns: 20px 1fr auto; gap: 7px; font-size: 12px; }
+}

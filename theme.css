@@ -1,105 +1,142 @@
 /* ==========================================================
-   SoloFit · THEME (цвета и тени, стиль «вайрфрейм»)
-   Серо-белая палитра, чёрные акценты, без теней.
-   Подключается ПОСЛЕ layout.css. Менять цвета здесь.
+   SoloFit · THEME
+   Тёмная палитра с лаймовым акцентом по новому макету.
+   Подключается после layout.css. Логику приложения не меняет.
    ========================================================== */
 
 :root {
-  --bg: #EFEFEF;          /* фон страницы */
-  --card: #FFFFFF;        /* карточки */
-  --ink: #1C1C1C;         /* основной чёрный */
-  --ink-2: #3A3A3A;
-  --text: #1C1C1C;
-  --muted: #8A8A8A;
-  --line: #D6D6D6;        /* рамки */
-  --wire: #E9E9E9;        /* серые заглушки (как картинки на макете) */
-  --wire-2: #F5F5F5;      /* поля и подложки */
-  --danger: #D64545;
-  --bar: #1C1C1C;         /* нижняя панель */
-  --bar-text: #FFFFFF;
-  --bar-muted: #9A9A9A;
-  color-scheme: light;
+  --bg: #10120F;
+  --card: #1A1D19;
+  --ink: #F3F5EF;
+  --ink-2: #DCE2D5;
+  --text: #F3F5EF;
+  --muted: #92998D;
+  --line: #30362D;
+  --wire: #30372C;
+  --wire-2: #222720;
+  --danger: #FF7777;
+  --bar: rgba(25, 29, 24, .96);
+  --bar-text: #F3F5EF;
+  --bar-muted: #92998D;
+  --accent: #C8F169;
+  --accent-strong: #D7FF79;
+  --accent-ink: #17200D;
+  color-scheme: dark;
 }
 
-body { background: var(--bg); }
+html { background: var(--bg); }
+body {
+  background:
+    radial-gradient(ellipse at 50% -18%, rgba(200, 241, 105, .09), transparent 42%),
+    var(--bg);
+  color: var(--text);
+}
 
-.glass { background: var(--card); box-shadow: none; }
+.glass {
+  background: var(--card);
+  border-color: var(--line);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .16);
+}
 .card h2, .hello, .auth-brand, .brand, .portion-name, .ring-center b,
-.choice-title, .ex-name, .rest-time, .pf-name, .stat-box .v, .macro-row .k { color: var(--ink); }
-.sub, .muted, .today, .empty, .ring-center span, .items .meta, .food-btn .meta,
-.stat-box .k, .step-caption, .water-count, .progress, .ex-scheme { color: var(--muted); }
+.choice-title, .ex-name, .rest-time, .pf-name, .stat-box .v,
+.macro-row .k, .sheet-head h3 { color: var(--ink); }
+.sub, .muted, .today, .empty, .ring-center span, .items .meta,
+.food-btn .meta, .stat-box .k, .step-caption, .water-count,
+.progress, .ex-scheme { color: var(--muted); }
 .goal-strip, .goal-strip b, .macro-row .v, .meal-head .sum { color: var(--text); }
+.brand { letter-spacing: -.055em; }
+.today { text-transform: capitalize; }
 
-/* Кнопки */
-.btn { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
-.btn:hover:not(:disabled) { background: var(--ink-2); }
-.btn.ghost { background: #FFFFFF; border: 1px solid var(--line); color: var(--ink); }
-.btn.ghost:hover:not(:disabled) { background: var(--wire); }
-.btn.danger { background: #FDECEC; border-color: #F5C6C6; color: var(--danger); }
-.add-btn { background: #FFFFFF; border: 1px dashed var(--ink-2); color: var(--ink); }
-.add-btn:hover { background: var(--wire); }
-.pill { background: var(--ink); color: #FFFFFF; }
-.icon-btn { background: #FFFFFF; color: var(--muted); }
-.icon-btn:hover { color: var(--danger); }
-.profile-chip { background: #FFFFFF; color: var(--ink); }
+/* Кнопки и акценты */
+.btn, .pill {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 800;
+}
+.btn:hover:not(:disabled), .pill:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+.btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+.btn.ghost:hover:not(:disabled) { background: var(--wire-2); }
+.btn.danger { background: rgba(255, 119, 119, .12); border-color: rgba(255, 119, 119, .28); color: var(--danger); }
+.add-btn { background: rgba(200, 241, 105, .07); border: 1px dashed rgba(200, 241, 105, .55); color: var(--accent); }
+.add-btn:hover { background: rgba(200, 241, 105, .13); }
+.icon-btn { background: var(--wire-2); border-color: var(--line); color: var(--muted); }
+.icon-btn:hover { color: var(--danger); background: rgba(255, 119, 119, .08); }
+.profile-chip { background: var(--wire-2); border-color: var(--line); color: var(--ink); }
+.profile-chip:hover { border-color: rgba(200, 241, 105, .6); }
 
 /* Поля и переключатели */
-input.field { background: var(--wire-2); color: var(--ink); }
-input.field:focus { background: #FFFFFF; }
-.seg { background: var(--wire-2); }
+input.field, textarea.field, select.field {
+  background: var(--wire-2);
+  border-color: var(--line);
+  color: var(--ink);
+}
+input.field::placeholder, textarea.field::placeholder { color: #70786C; }
+input.field:focus, textarea.field:focus, select.field:focus { background: #252B23; border-color: var(--accent); }
+.seg { background: var(--wire-2); border-color: var(--line); }
 .seg button { color: var(--muted); }
-.seg button[aria-selected="true"] { background: #FFFFFF; color: var(--ink); border: 1px solid var(--line); }
+.seg button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border: 0; }
 
-/* Выбор цели, активности, шаги */
-.choice-btn { background: #FFFFFF; color: var(--ink); }
+/* Выбор цели и шаги анкеты */
+.choice-btn { background: var(--card); border-color: var(--line); color: var(--ink); }
 .choice-btn:hover:not(:disabled) { background: var(--wire-2); }
-.choice-btn.selected { background: var(--wire); border-color: var(--ink); }
+.choice-btn.selected { background: rgba(200, 241, 105, .10); border-color: var(--accent); }
 .choice-desc { color: var(--muted); }
-.choice-badge { background: var(--wire); color: var(--ink-2); }
+.choice-badge { background: rgba(200, 241, 105, .13); color: var(--accent); }
 .step-dot { background: var(--line); }
-.step-dot.active { background: var(--ink); }
-.step-dot.done { background: var(--ink-2); }
+.step-dot.active, .step-dot.done { background: var(--accent); }
+.step-caption { color: var(--muted); }
 
-/* Предупреждения и сообщения */
-.msg.err { color: var(--danger); background: #FDECEC; border: 1px solid #F5C6C6; }
-.msg.ok { color: var(--ink); background: var(--wire-2); border: 1px solid var(--line); }
-.warn-box { background: #FDECEC; border: 1px solid #F5C6C6; }
+/* Сообщения */
+.msg.err { color: var(--danger); background: rgba(255, 119, 119, .10); border: 1px solid rgba(255, 119, 119, .25); }
+.msg.ok { color: var(--accent); background: rgba(200, 241, 105, .08); border: 1px solid rgba(200, 241, 105, .2); }
+.warn-box { background: rgba(255, 119, 119, .09); border: 1px solid rgba(255, 119, 119, .24); }
 .warn-title { color: var(--danger); }
 .warn-text { color: var(--text); }
 
-/* Кольцо калорий и полоски */
-.ring .track { stroke: var(--wire); }
-.ring .bar { stroke: var(--ink); }
-.bar-track { background: var(--wire); }
-.bar-fill { background: var(--ink); }
-.goal-strip { background: #FFFFFF; border: 1px solid var(--line); border-radius: 16px; }
+/* Калории и макронутриенты */
+.hero { background: linear-gradient(145deg, #20251D, #181B17 72%); border-color: #394332; }
+.ring .track { stroke: #394132; }
+.ring .bar { stroke: var(--accent); filter: drop-shadow(0 0 5px rgba(200, 241, 105, .24)); }
+.ring-center b { color: var(--accent); }
+.bar-track { background: #343B30; }
+.bar-fill { background: var(--accent); }
+.goal-strip { background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+.goal-strip b { color: var(--accent); }
 
-/* Списки и блоки */
-.items li { background: var(--wire-2); border: none; }
-.food-btn { background: #FFFFFF; color: var(--ink); }
-.food-btn:hover { background: var(--wire-2); }
-.preset-btn { background: #FFFFFF; color: var(--ink); }
-.preset-btn:hover { background: var(--wire); }
-.portion-preview { background: var(--wire-2); color: var(--ink); border: 1px solid var(--line); }
-.ex { background: #FFFFFF; }
-.set { background: var(--wire-2); color: var(--muted); }
-.set[aria-pressed="true"] { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
-.rest { background: var(--wire-2); }
-.stat-box { background: var(--wire-2); }
+/* Питание, продукты, тренировки */
+.items li { background: var(--wire-2); border: 1px solid rgba(255,255,255,.025); }
+.food-btn { background: var(--wire-2); border-color: var(--line); color: var(--ink); }
+.food-btn:hover { background: #2A3126; border-color: #46513B; }
+.preset-btn { background: var(--wire-2); border-color: var(--line); color: var(--ink); }
+.preset-btn:hover { background: #30392A; border-color: var(--accent); }
+.portion-preview { background: rgba(200, 241, 105, .08); color: var(--accent); border: 1px solid rgba(200, 241, 105, .18); }
+.ex { background: var(--wire-2); border-color: var(--line); }
+.set { background: #2A3027; border-color: var(--line); color: var(--muted); }
+.set[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.rest { background: var(--wire-2); border-color: var(--line); }
+.rest-time { color: var(--accent); }
+.stat-box { background: var(--wire-2); border-color: var(--line); }
 .stat-box .v { color: var(--ink); }
-.pf-avatar { background: var(--wire); color: var(--ink); }
+.pf-avatar { background: rgba(200, 241, 105, .12); color: var(--accent); border-color: rgba(200, 241, 105, .3); }
 .sp-item { border-bottom-color: var(--line); }
 .sp-item summary { color: var(--ink); }
 
-/* Нижняя панель */
-.tabbar { background: var(--bar); }
+/* Нижняя навигация */
+.tabbar {
+  background: var(--bar);
+  border-color: #394034;
+  box-shadow: 0 12px 34px rgba(0,0,0,.4);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
 .tabbar button { background: transparent; color: var(--bar-muted); }
-.tabbar button[aria-selected="true"] { background: #FFFFFF; color: var(--ink); }
+.tabbar button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
 
-/* Шторки и затемнение */
-.scrim { background: rgba(0, 0, 0, 0.35); }
-.sheet { background: #FFFFFF; box-shadow: none; }
+/* Модальные панели */
+.scrim { background: rgba(0, 0, 0, .72); backdrop-filter: blur(4px); }
+.sheet { background: #1A1D19; border-color: #394034; box-shadow: 0 -18px 50px rgba(0,0,0,.4); }
 .sheet-head h3 { color: var(--ink); }
 
-/* Фокус */
-:focus-visible { outline-color: var(--ink); }
+:focus-visible { outline-color: var(--accent); }
+::selection { background: rgba(200, 241, 105, .28); color: var(--ink); }
