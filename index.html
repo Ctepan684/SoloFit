@@ -8,9 +8,339 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<link rel="stylesheet" href="layout.css">
-<link rel="stylesheet" href="theme.css">
+<style>
+  :root {
+    --night-0: #05070F;
+    --night-1: #0B1126;
+    --night-2: #131C3B;
+    --moon: #F2F6FF;
+    --moon-2: #A9C4FF;
+    --moon-3: #8FAAEA;
+    --text: #E8EEF9;
+    --muted: #8F9CBF;
+    --line: rgba(255, 255, 255, 0.14);
+    --danger: #FF8A9B;
+    --display: "Unbounded", "Arial Black", system-ui, sans-serif;
+    --body: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+
+  body {
+    font-family: var(--body);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--text);
+    background:
+      radial-gradient(900px 600px at 85% -10%, rgba(169, 196, 255, 0.22), transparent 60%),
+      radial-gradient(700px 500px at -10% 30%, rgba(143, 170, 234, 0.12), transparent 60%),
+      linear-gradient(180deg, var(--night-1) 0%, var(--night-2) 55%, var(--night-0) 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--moon-2); outline-offset: 3px; border-radius: 12px; }
+  .hidden { display: none !important; }
+
+  /* ---------- Liquid glass ---------- */
+  .glass {
+    position: relative;
+    background: linear-gradient(160deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.05) 45%, rgba(255,255,255,0.03) 100%);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    box-shadow:
+      0 24px 60px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+    overflow: hidden;
+  }
+  .glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(120% 60% at 20% 0%, rgba(255,255,255,0.18), transparent 55%);
+    pointer-events: none;
+  }
+  .glass > * { position: relative; }
+
+  /* ---------- Auth & Onboarding wrapper ---------- */
+  .wrap {
+    max-width: 440px;
+    margin: 0 auto;
+    min-height: 100vh;
+    padding: 36px 18px;
+    padding-top: max(36px, env(safe-area-inset-top));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 20px;
+  }
+  .auth-brand { font-family: var(--display); font-weight: 700; font-size: 26px; color: var(--moon); text-align: center; }
+  .sub { color: var(--muted); text-align: center; margin: -10px 0 0; font-size: 14px; }
+  .auth-card { padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; border-radius: 99px; background: rgba(5,7,15,0.35); border: 1px solid var(--line); }
+  .seg button { padding: 10px; border: 0; border-radius: 99px; background: transparent; color: var(--muted); font-weight: 700; font-size: 14px; }
+  .seg button[aria-selected="true"] {
+    background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.08));
+    color: var(--moon); box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 6px 18px rgba(0,0,0,0.35);
+  }
+
+  form { display: flex; flex-direction: column; gap: 12px; }
+  label.fld { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  input.field {
+    width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line);
+    background: rgba(5,7,15,0.45); color: var(--text); outline: none; font-size: 16px;
+  }
+  input.field:focus { border-color: var(--moon-2); }
+
+  .btn {
+    margin-top: 4px; width: 100%; padding: 13px 14px; border-radius: 16px; border: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(169,196,255,0.28), rgba(169,196,255,0.1));
+    color: var(--moon); font-weight: 700; font-size: 15px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+    transition: background 0.2s, transform 0.1s;
+  }
+  .btn:hover:not(:disabled) { background: linear-gradient(180deg, rgba(169,196,255,0.36), rgba(169,196,255,0.14)); }
+  .btn:disabled { opacity: 0.55; cursor: default; }
+  .btn.ghost { background: rgba(255,255,255,0.05); color: var(--muted); box-shadow: none; }
+  .btn.ghost:hover:not(:disabled) { background: rgba(255,255,255,0.09); color: var(--text); }
+  .btn.danger { background: rgba(255,138,155,0.12); border-color: rgba(255,138,155,0.3); color: var(--danger); box-shadow: none; }
+
+  .btn-row { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; margin-top: 4px; }
+
+  .msg { font-size: 14px; border-radius: 14px; padding: 11px 13px; display: none; }
+  .msg.show { display: block; }
+  .msg.err { color: var(--danger); background: rgba(255,138,155,0.08); border: 1px solid rgba(255,138,155,0.25); }
+  .msg.ok { color: var(--moon-2); background: rgba(169,196,255,0.08); border: 1px solid rgba(169,196,255,0.25); }
+
+  .hello { font-family: var(--display); font-size: 19px; color: var(--moon); text-align: center; line-height: 1.3; }
+  .row { display: flex; flex-direction: column; gap: 10px; }
+
+  /* ---------- Onboarding steps & cards ---------- */
+  .step-bar { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 2px; }
+  .step-dot { height: 5px; width: 32px; border-radius: 99px; background: rgba(255,255,255,0.14); transition: background 0.25s, width 0.25s; }
+  .step-dot.active { background: var(--moon-2); width: 44px; }
+  .step-dot.done { background: rgba(169,196,255,0.55); }
+  .step-caption { text-align: center; font-size: 12px; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; font-weight: 700; }
+
+  .choice-btn {
+    width: 100%; text-align: left; padding: 13px 15px; border-radius: 16px;
+    border: 1px solid var(--line); background: rgba(255,255,255,0.05);
+    display: flex; flex-direction: column; gap: 3px; transition: background 0.2s, border-color 0.2s;
+  }
+  .choice-btn:hover:not(:disabled) { background: rgba(169,196,255,0.14); border-color: rgba(169,196,255,0.45); }
+  .choice-btn.selected {
+    background: linear-gradient(160deg, rgba(169,196,255,0.26), rgba(169,196,255,0.09));
+    border-color: var(--moon-2); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+  }
+  .choice-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .choice-title { font-weight: 700; font-size: 15px; color: var(--moon); }
+  .choice-badge {
+    font-size: 11px; font-weight: 700; color: var(--moon-2);
+    background: rgba(169,196,255,0.14); border: 1px solid rgba(169,196,255,0.25);
+    padding: 2px 8px; border-radius: 99px; white-space: nowrap;
+  }
+  .choice-desc { font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* ---------- Age/BMI warning ---------- */
+  .warn-box {
+    padding: 14px; border-radius: 16px;
+    background: rgba(255, 138, 155, 0.1); border: 1px solid rgba(255, 138, 155, 0.35);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .warn-title { font-weight: 700; color: var(--danger); font-size: 14px; }
+  .warn-text { margin: 4px 0 10px; font-size: 13px; color: var(--text); line-height: 1.45; }
+
+  /* ---------- Main App Layout ---------- */
+  .app { max-width: 480px; margin: 0 auto; padding: 18px 16px 130px; padding-top: max(18px, env(safe-area-inset-top)); }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 4px 18px; }
+  .topbar-left { display: flex; flex-direction: column; gap: 2px; }
+  .brand { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: 0.02em; color: var(--moon); line-height: 1.1; }
+  .today { color: var(--muted); font-size: 13px; text-transform: capitalize; }
+
+  .profile-chip {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 99px;
+    border: 1px solid var(--line); background: rgba(255,255,255,0.07);
+    color: var(--moon); font-size: 13px; font-weight: 700; max-width: 180px;
+  }
+  .profile-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .profile-chip:hover { background: rgba(255,255,255,0.13); }
+
+  .view { display: none; flex-direction: column; gap: 14px; }
+  .view.active { display: flex; }
+
+  .card { padding: 18px; }
+  .card h2 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+  .muted { color: var(--muted); font-size: 13px; }
+
+  /* ---------- Hero: calorie ring ---------- */
+  .hero { padding: 22px 20px; display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: center; }
+  .ring { position: relative; width: 150px; height: 150px; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .track { fill: none; stroke: rgba(255,255,255,0.08); stroke-width: 9; }
+  .ring .bar {
+    fill: none; stroke: url(#moonGrad); stroke-width: 9; stroke-linecap: round;
+    stroke-dasharray: 339.29; stroke-dashoffset: 339.29;
+    transition: stroke-dashoffset 0.8s cubic-bezier(.2,.7,.2,1);
+    filter: drop-shadow(0 0 8px rgba(169,196,255,0.45));
+  }
+  .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .ring-center b { font-family: var(--display); font-size: 26px; font-weight: 700; color: var(--moon); line-height: 1.1; }
+  .ring-center span { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .macros { display: flex; flex-direction: column; gap: 12px; }
+  .macro-row { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; font-size: 13px; }
+  .macro-row .k { font-weight: 700; color: var(--moon-2); }
+  .macro-row .v { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar-track { height: 8px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; }
+  .bar-fill { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--moon-3), var(--moon)); transition: width 0.6s ease; }
+
+  .goal-strip {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    padding: 12px 16px; font-size: 13px; color: var(--muted);
+  }
+  .goal-strip b { color: var(--moon); }
+
+  /* ---------- Meals ---------- */
+  .meal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .meal-head .sum { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+  .items { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .items li {
+    display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center;
+    padding: 9px 12px; border-radius: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.06);
+    font-size: 14px;
+  }
+  .items .meta { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .items .kc { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .icon-btn {
+    width: 28px; height: 28px; border-radius: 99px; border: 1px solid var(--line);
+    background: rgba(255,255,255,0.06); color: var(--muted); display: grid; place-items: center; padding: 0;
+  }
+  .icon-btn:hover { color: var(--danger); }
+  .add-btn {
+    margin-top: 12px; width: 100%; padding: 11px; border-radius: 16px; border: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(169,196,255,0.22), rgba(169,196,255,0.08));
+    color: var(--moon); font-weight: 700; font-size: 14px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+  }
+  .add-btn:hover { background: linear-gradient(180deg, rgba(169,196,255,0.3), rgba(169,196,255,0.12)); }
+
+  /* ---------- Workout ---------- */
+  .ex { padding: 14px; border-radius: 18px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06); margin-top: 10px; }
+  .ex-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .ex-name { font-weight: 700; }
+  .ex-scheme { color: var(--muted); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .sets { display: flex; gap: 8px; margin-top: 10px; }
+  .set {
+    flex: 1; height: 42px; border-radius: 14px; border: 1px solid var(--line);
+    background: rgba(255,255,255,0.05); color: var(--muted); font-weight: 700; font-size: 13px;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .set[aria-pressed="true"] {
+    background: linear-gradient(180deg, var(--moon), var(--moon-3)); color: var(--night-1); border-color: transparent;
+    box-shadow: 0 0 16px rgba(169,196,255,0.35);
+  }
+  .progress { font-size: 13px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .rest { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 12px 14px; border-radius: 18px; background: rgba(255,255,255,0.05); border: 1px solid var(--line); }
+  .rest-time { font-family: var(--display); font-size: 20px; color: var(--moon); font-variant-numeric: tabular-nums; }
+  .pill {
+    padding: 10px 16px; border-radius: 99px; border: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(169,196,255,0.24), rgba(169,196,255,0.08)); color: var(--moon); font-weight: 700; font-size: 13px;
+  }
+
+  /* ---------- Tab bar ---------- */
+  .tabbar {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: max(14px, env(safe-area-inset-bottom)); width: min(440px, calc(100% - 28px));
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; border-radius: 99px; z-index: 5;
+  }
+  .tabbar button {
+    padding: 12px; border: 0; border-radius: 99px; background: transparent; color: var(--muted); font-weight: 700; font-size: 14px;
+  }
+  .tabbar button[aria-selected="true"] {
+    background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.08));
+    color: var(--moon); box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 6px 18px rgba(0,0,0,0.35);
+  }
+
+  /* ---------- Sheets (add food / profile) ---------- */
+  .scrim { position: fixed; inset: 0; background: rgba(2,4,10,0.6); z-index: 10; }
+  .sheet {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: min(480px, 100%);
+    max-height: 84vh; z-index: 11; border-radius: 28px 28px 0 0; padding: 18px 16px max(20px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .sheet[hidden], .scrim[hidden] { display: none; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; }
+  .sheet-head h3 { margin: 0; font-size: 16px; }
+  .sheet-pane { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  .search-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+  .food-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
+  .food-btn {
+    display: flex; justify-content: space-between; gap: 10px; align-items: center; text-align: left; width: 100%;
+    padding: 11px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.04);
+  }
+  .food-btn:hover { background: rgba(255,255,255,0.09); }
+  .food-btn .meta { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .portion-name { font-weight: 700; font-size: 16px; color: var(--moon); }
+  .preset-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .preset-btn {
+    padding: 8px 4px; border-radius: 12px; border: 1px solid var(--line);
+    background: rgba(255,255,255,0.06); color: var(--moon); font-size: 12px; font-weight: 700;
+  }
+  .preset-btn:hover { background: rgba(169,196,255,0.2); }
+  .portion-preview {
+    padding: 10px 12px; border-radius: 14px; text-align: center;
+    background: rgba(169,196,255,0.1); border: 1px solid rgba(169,196,255,0.25);
+    font-size: 13px; font-weight: 700; color: var(--moon); font-variant-numeric: tabular-nums;
+  }
+  .custom-macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+  .profile-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-box { padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.07); }
+  .stat-box .k { font-size: 12px; color: var(--muted); }
+  .stat-box .v { font-weight: 700; font-size: 14px; color: var(--moon); margin-top: 2px; }
+  .empty { color: var(--muted); font-size: 13px; padding: 4px 2px 0; }
+
+  /* ---------- Выбор программы и недели ---------- */
+  .prog-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .prog-head .pill { padding: 8px 14px; font-size: 12px; white-space: nowrap; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px; margin-top: 10px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; min-width: 44px; padding: 8px 12px; border-radius: 99px; border: 1px solid var(--line);
+    background: rgba(255,255,255,0.05); color: var(--muted); font-weight: 700; font-size: 13px; position: relative;
+  }
+  .chip[aria-selected="true"] {
+    background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.08)); color: var(--moon);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.3);
+  }
+  .chip.done::after { content: "✓"; margin-left: 4px; color: var(--moon-2); }
+  .chip.day { flex: 1; }
+  .badge-lv { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .badge-lv.m { color: var(--moon-2); border-color: rgba(169,196,255,0.35); }
+  .badge-lv.h { color: var(--moon); background: rgba(169,196,255,0.2); border-color: rgba(169,196,255,0.55); }
+  .ex-meta { display: flex; align-items: center; gap: 8px; }
+  .choice-btn:disabled { opacity: 0.5; cursor: default; }
+  .picker { display: flex; flex-direction: column; gap: 10px; }
+  .picker h2 { margin: 0; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+  @media (max-width: 360px) {
+    .hero { grid-template-columns: 1fr; justify-items: center; }
+    .macros { width: 100%; }
+  }
+</style>
+<link rel="stylesheet" href="visual/theme.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -23,7 +353,190 @@
 </svg>
 
 <!-- ==================== ЭКРАНЫ ВХОДА И АНКЕТЫ ==================== -->
-<main class="wrap" id="onboardingWrap"></main>
+<main class="wrap" id="onboardingWrap">
+  <div>
+    <div class="auth-brand">SoloFit</div>
+    <p class="sub">Питание и тренировки под вашу цель</p>
+  </div>
+
+  <!-- 1. Вход и регистрация -->
+  <section id="authView" class="glass auth-card" aria-live="polite">
+    <div class="seg" role="tablist" aria-label="Выбор действия">
+      <button type="button" role="tab" id="tabLogin" aria-selected="true" aria-controls="formLogin">Вход</button>
+      <button type="button" role="tab" id="tabSignup" aria-selected="false" aria-controls="formSignup">Регистрация</button>
+    </div>
+
+    <form id="formLogin" novalidate>
+      <label class="fld">Email
+        <input class="field" id="loginEmail" type="email" autocomplete="email" required>
+      </label>
+      <label class="fld">Пароль
+        <input class="field" id="loginPassword" type="password" autocomplete="current-password" required>
+      </label>
+      <div class="msg" id="loginMsg" role="alert"></div>
+      <button class="btn" id="loginBtn" type="submit">Войти</button>
+    </form>
+
+    <form id="formSignup" class="hidden" novalidate>
+      <label class="fld">Имя
+        <input class="field" id="signupName" type="text" autocomplete="given-name" maxlength="40" required>
+      </label>
+      <label class="fld">Email
+        <input class="field" id="signupEmail" type="email" autocomplete="email" required>
+      </label>
+      <label class="fld">Пароль (минимум 6 символов)
+        <input class="field" id="signupPassword" type="password" autocomplete="new-password" minlength="6" required>
+      </label>
+      <div class="msg" id="signupMsg" role="alert"></div>
+      <button class="btn" id="signupBtn" type="submit">Создать аккаунт</button>
+    </form>
+  </section>
+
+  <!-- 2. Шаг 1/3: Выбор цели -->
+  <section id="goalView" class="glass auth-card hidden" aria-live="polite">
+    <div class="step-bar">
+      <span class="step-dot active"></span>
+      <span class="step-dot"></span>
+      <span class="step-dot"></span>
+    </div>
+    <div class="step-caption">Шаг 1 из 3</div>
+    <div class="hello">Какая у вас цель?</div>
+    <p class="sub" style="margin:0">От неё будут зависеть калории и тренировки. Цель можно поменять позже.</p>
+    <div class="row">
+      <button class="choice-btn goal-opt" type="button" data-goal="weight_loss">
+        <span class="choice-title">Похудение</span>
+        <span class="choice-desc">Плавное снижение веса за счёт дефицита калорий</span>
+      </button>
+      <button class="choice-btn goal-opt" type="button" data-goal="fat_loss">
+        <span class="choice-title">Сброс жира</span>
+        <span class="choice-desc">Сушка с сохранением мышц и повышенным белком</span>
+      </button>
+      <button class="choice-btn goal-opt" type="button" data-goal="muscle_gain">
+        <span class="choice-title">Набор мышечной массы</span>
+        <span class="choice-desc">Умеренный профицит для роста мышц</span>
+      </button>
+      <button class="choice-btn goal-opt" type="button" data-goal="strength">
+        <span class="choice-title">Набор силовых</span>
+        <span class="choice-desc">Энергия и восстановление под тяжёлые тренировки</span>
+      </button>
+    </div>
+    <div class="msg" id="goalMsg" role="alert"></div>
+  </section>
+
+  <!-- 3. Шаг 2/3: Рост, вес, возраст и пол -->
+  <section id="metricsView" class="glass auth-card hidden" aria-live="polite">
+    <div class="step-bar">
+      <span class="step-dot done"></span>
+      <span class="step-dot active"></span>
+      <span class="step-dot"></span>
+    </div>
+    <div class="step-caption">Шаг 2 из 3</div>
+    <div class="hello">Ваши параметры</div>
+    <p class="sub" style="margin:0">Нужны для точного расчёта калорий и БЖУ по формуле Миффлина–Сан Жеора.</p>
+    <form id="formMetrics" novalidate>
+      <div class="seg" role="tablist" aria-label="Пол">
+        <button type="button" role="tab" id="sexM" aria-selected="true">Мужской</button>
+        <button type="button" role="tab" id="sexF" aria-selected="false">Женский</button>
+      </div>
+      <div class="metrics-grid">
+        <label class="fld">Рост (см)
+          <input class="field" id="inputHeight" type="number" inputmode="numeric" min="100" max="250" placeholder="175" required>
+        </label>
+        <label class="fld">Вес (кг)
+          <input class="field" id="inputWeight" type="number" inputmode="decimal" step="0.1" min="30" max="250" placeholder="70" required>
+        </label>
+      </div>
+      <label class="fld">Возраст (лет)
+        <input class="field" id="inputAge" type="number" inputmode="numeric" min="10" max="100" placeholder="17" required>
+      </label>
+
+      <div id="ageWarnBox" class="warn-box hidden">
+        <div id="warnStep1">
+          <div class="warn-title">Рекомендация по здоровью</div>
+          <p id="warnBmiText" class="warn-text"></p>
+          <div class="row">
+            <button class="btn" id="warnSwitchBtn" type="button">Перейти на «Сброс жира»</button>
+            <button class="btn ghost" id="warnDeclineBtn" type="button">Нет, оставить «Похудение»</button>
+          </div>
+        </div>
+        <div id="warnStep2" class="hidden">
+          <div class="warn-title">Внимание: риск для гормонов</div>
+          <p class="warn-text">Жёсткий дефицит калорий до 18 лет при нормальном или низком весе может нарушить выработку гормонов, замедлить рост и восстановление. Всё равно продолжить?</p>
+          <div class="row">
+            <button class="btn" id="warnSwitchBtn2" type="button">Выбрать «Сброс жира»</button>
+            <button class="btn danger" id="warnContinueRiskBtn" type="button">Продолжить на свой риск</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="msg" id="metricsMsg" role="alert"></div>
+      <div class="btn-row">
+        <button class="btn ghost" id="metricsBack" type="button">Назад</button>
+        <button class="btn" id="metricsNext" type="submit">Далее</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- 4. Шаг 3/3: Ежедневная активность -->
+  <section id="activityView" class="glass auth-card hidden" aria-live="polite">
+    <div class="step-bar">
+      <span class="step-dot done"></span>
+      <span class="step-dot done"></span>
+      <span class="step-dot active"></span>
+    </div>
+    <div class="step-caption">Шаг 3 из 3</div>
+    <div class="hello">Ежедневная активность</div>
+    <p class="sub" style="margin:0">Выберите уровень, который ближе всего к вашему обычному дню.</p>
+
+    <div class="row" id="activityList">
+      <button class="choice-btn act-opt" type="button" data-activity="sedentary">
+        <div class="choice-top">
+          <span class="choice-title">1. Сидячий</span>
+          <span class="choice-badge">до 3 тыс. шагов</span>
+        </div>
+        <span class="choice-desc">Почти весь день за столом, компом или дома, без тренировок и лишней ходьбы</span>
+      </button>
+
+      <button class="choice-btn act-opt" type="button" data-activity="light">
+        <div class="choice-top">
+          <span class="choice-title">2. Умеренный</span>
+          <span class="choice-badge">3–5 тыс. шагов</span>
+        </div>
+        <span class="choice-desc">Около 3–5 тысяч шагов в день, спокойная работа/учёба или редкие прогулки</span>
+      </button>
+
+      <button class="choice-btn act-opt" type="button" data-activity="moderate">
+        <div class="choice-top">
+          <span class="choice-title">3. Средний</span>
+          <span class="choice-badge">6–8 тыс. шагов</span>
+        </div>
+        <span class="choice-desc">Учёба или работа + обычные заботы по дому и регулярные перемещения пешком</span>
+      </button>
+
+      <button class="choice-btn act-opt" type="button" data-activity="active">
+        <div class="choice-top">
+          <span class="choice-title">4. Активный</span>
+          <span class="choice-badge">Рутина + зал</span>
+        </div>
+        <span class="choice-desc">Учёба/работа + домашняя рутина + стабильные тренировки в зале</span>
+      </button>
+
+      <button class="choice-btn act-opt" type="button" data-activity="extreme">
+        <div class="choice-top">
+          <span class="choice-title">5. Максимальный</span>
+          <span class="choice-badge">Хардкор</span>
+        </div>
+        <span class="choice-desc">Тяжёлая физическая работа, где весь день в движении + тренировки в зале</span>
+      </button>
+    </div>
+
+    <div class="msg" id="activityMsg" role="alert"></div>
+    <div class="btn-row">
+      <button class="btn ghost" id="activityBack" type="button">Назад</button>
+      <button class="btn" id="activitySave" type="button">Запустить SoloFit</button>
+    </div>
+  </section>
+</main>
 
 <!-- ==================== ОСНОВНОЕ ПРИЛОЖЕНИЕ ==================== -->
 <div class="app hidden" id="appWrap">
@@ -74,14 +587,23 @@
       <span>Норма: <b id="stripKcal">—</b></span>
     </div>
 
-    <div id="moduleFood"></div>
     <div id="meals"></div>
   </section>
 
   <section class="view" id="view-train" role="tabpanel" aria-label="Тренировка">
-    <div class="glass card">
-      <h2 id="workoutTitle">Тренировка</h2>
-      <p class="muted">Программа верх/низ, HIT: по 2 подхода до отказа. Отметки сохраняются за сегодня.</p>
+    <div class="glass card picker hidden" id="trainPicker"></div>
+
+    <div class="glass card hidden" id="trainMain">
+      <div class="prog-head">
+        <div>
+          <h2 id="progTitle">Тренировка</h2>
+          <p class="muted" id="progSub" style="margin:0"></p>
+        </div>
+        <button class="pill" id="changeProgBtn" type="button">Сменить</button>
+      </div>
+      <div class="chips" id="weekChips" role="tablist" aria-label="Неделя"></div>
+      <div class="chips" id="dayChips" role="tablist" aria-label="День"></div>
+      <h2 id="workoutTitle" style="margin-top:14px">Тренировка</h2>
       <div id="exercises"></div>
       <div class="rest">
         <div>
@@ -181,9 +703,7 @@
   </div>
 </div>
 
-<script src="foods-core.js"></script>
-<script src="foods-ru.js"></script>
-<script src="workouts.js"></script>
+<script src="base/workouts.js"></script>
 <script>
 (function () {
   "use strict";
@@ -197,8 +717,7 @@
     weight_loss: "Похудение",
     fat_loss: "Сброс жира",
     muscle_gain: "Набор массы",
-    strength: "Набор силовых",
-    maintenance: "Поддержание веса"
+    strength: "Набор силовых"
   };
 
   var ACTIVITY_MAP = {
@@ -209,8 +728,89 @@
     extreme:   { label: "Максимальный", coeff: 1.9 }
   };
 
-  // База продуктов: foods-core.js + foods-ru.js
-  var FOODS = [].concat(window.SOLOFIT_FOODS || [], window.SOLOFIT_FOODS_RU || []);
+  var FOODS = [
+    // Мясо, птица, рыба
+    { n: "Куриная грудка сырая",       k: 113, p: 23.6, f: 1.9,  c: 0 },
+    { n: "Куриная грудка варёная",     k: 165, p: 31,   f: 3.6,  c: 0 },
+    { n: "Куриная грудка запечённая",  k: 150, p: 29,   f: 3.5,  c: 0 },
+    { n: "Куриное бедро без кожи",     k: 145, p: 19,   f: 7.5,  c: 0 },
+    { n: "Филе индейки",               k: 115, p: 21.6, f: 2.5,  c: 0 },
+    { n: "Фарш куриный",               k: 143, p: 17.4, f: 8.1,  c: 0 },
+    { n: "Фарш говяжий",               k: 215, p: 17.2, f: 16,   c: 0 },
+    { n: "Фарш домашний (свин/гов)",   k: 263, p: 16,   f: 22,   c: 0 },
+    { n: "Говядина постная",           k: 158, p: 22,   f: 7.5,  c: 0 },
+    { n: "Свинина нежирная",           k: 195, p: 20,   f: 12.5, c: 0 },
+    { n: "Ветчина из индейки",         k: 120, p: 14,   f: 6,    c: 2 },
+    { n: "Сосиски молочные",           k: 260, p: 11,   f: 23,   c: 2 },
+    { n: "Лосось / сёмга запечённая",  k: 208, p: 20,   f: 13,   c: 0 },
+    { n: "Тунец в собственном соку",   k: 96,  p: 21,   f: 1,    c: 0 },
+    { n: "Минтай филе",                k: 72,  p: 15.9, f: 0.9,  c: 0 },
+    { n: "Скумбрия запечённая",        k: 210, p: 19,   f: 15,   c: 0 },
+    { n: "Креветки варёные",           k: 95,  p: 20.5, f: 1.1,  c: 0 },
+
+    // Яйца и молочка
+    { n: "Яйцо куриное (1 шт ≈ 55 г)", k: 157, p: 12.7, f: 11.5, c: 0.7 },
+    { n: "Яичный белок",               k: 48,  p: 11,   f: 0.2,  c: 0.7 },
+    { n: "Творог 0% обезжиренный",     k: 71,  p: 16.5, f: 0.1,  c: 1.3 },
+    { n: "Творог 2%",                  k: 101, p: 18,   f: 2,    c: 3 },
+    { n: "Творог 5%",                  k: 121, p: 17,   f: 5,    c: 3 },
+    { n: "Творог 9%",                  k: 159, p: 16.7, f: 9,    c: 2 },
+    { n: "Йогурт греческий 2%",        k: 66,  p: 8,    f: 2,    c: 4 },
+    { n: "Йогурт натуральный",         k: 60,  p: 4.5,  f: 2.5,  c: 5 },
+    { n: "Молоко 2.5%",                k: 52,  p: 2.8,  f: 2.5,  c: 4.7 },
+    { n: "Кефир 2.5%",                 k: 50,  p: 2.9,  f: 2.5,  c: 4 },
+    { n: "Ряженка 4%",                 k: 67,  p: 2.8,  f: 4,    c: 4.2 },
+    { n: "Сметана 15%",                k: 162, p: 2.6,  f: 15,   c: 3.6 },
+    { n: "Сыр Российский / Тильзитер", k: 355, p: 24,   f: 28,   c: 0 },
+    { n: "Сыр творожный сливочный",    k: 260, p: 6.5,  f: 24,   c: 4 },
+    { n: "Моцарелла",                  k: 250, p: 18,   f: 19,   c: 1.5 },
+    { n: "Масло сливочное 82.5%",      k: 748, p: 0.5,  f: 82.5, c: 0.8 },
+
+    // Крупы, гарниры, хлеб
+    { n: "Овсянка сухая (геркулес)",   k: 352, p: 12.3, f: 6.2,  c: 61.8 },
+    { n: "Овсяная каша на воде",       k: 88,  p: 3,    f: 1.7,  c: 15 },
+    { n: "Гречка сухая",               k: 313, p: 12.6, f: 3.3,  c: 62 },
+    { n: "Гречка отварная",            k: 110, p: 4.2,  f: 1.1,  c: 21.3 },
+    { n: "Рис белый сухой",            k: 344, p: 6.7,  f: 0.7,  c: 78.9 },
+    { n: "Рис отварной",               k: 130, p: 2.7,  f: 0.3,  c: 28 },
+    { n: "Макароны сухие (тв. сорта)", k: 350, p: 12,   f: 1.5,  c: 71 },
+    { n: "Макароны отварные",          k: 135, p: 4.5,  f: 0.6,  c: 27 },
+    { n: "Картофель отварной",         k: 82,  p: 2,    f: 0.4,  c: 17 },
+    { n: "Картофель запечённый",       k: 95,  p: 2.2,  f: 0.5,  c: 20 },
+    { n: "Пюре картофельное",          k: 105, p: 2.1,  f: 3.8,  c: 15.5 },
+    { n: "Хлеб ржаной / Дарницкий",    k: 210, p: 6.6,  f: 1.2,  c: 42 },
+    { n: "Батон белый нарезной",       k: 265, p: 7.5,  f: 2.9,  c: 51 },
+    { n: "Лаваш тонкий армянский",     k: 245, p: 8,    f: 1,    c: 50 },
+    { n: "Хлебцы цельнозерновые",      k: 310, p: 10,   f: 2.5,  c: 60 },
+    { n: "Пельмени (говядина/свинина)",k: 255, p: 11,   f: 12,   c: 25 },
+
+    // Овощи и фрукты
+    { n: "Огурец свежий",              k: 15,  p: 0.8,  f: 0.1,  c: 2.8 },
+    { n: "Помидор свежий",             k: 20,  p: 1.1,  f: 0.2,  c: 3.8 },
+    { n: "Капуста белокочанная",       k: 27,  p: 1.8,  f: 0.1,  c: 4.7 },
+    { n: "Морковь",                    k: 35,  p: 1.3,  f: 0.1,  c: 6.9 },
+    { n: "Брокколи",                   k: 34,  p: 2.8,  f: 0.4,  c: 6.6 },
+    { n: "Авокадо",                    k: 160, p: 2,    f: 14.7, c: 8.5 },
+    { n: "Банан",                      k: 89,  p: 1.1,  f: 0.3,  c: 22.8 },
+    { n: "Яблоко",                     k: 52,  p: 0.3,  f: 0.2,  c: 13.8 },
+    { n: "Апельсин",                   k: 43,  p: 0.9,  f: 0.2,  c: 8.1 },
+    { n: "Груша",                      k: 57,  p: 0.4,  f: 0.1,  c: 15 },
+
+    // Соусы, масла, орехи, снеки
+    { n: "Масло подсолнечное / олив.", k: 899, p: 0,    f: 99.9, c: 0 },
+    { n: "Кетчуп томатный",            k: 100, p: 1.5,  f: 0.2,  c: 23 },
+    { n: "Соус барбекю (BBQ)",         k: 145, p: 1,    f: 0.5,  c: 34 },
+    { n: "Томатная паста",             k: 80,  p: 4.5,  f: 0.5,  c: 15 },
+    { n: "Майонез классический 67%",   k: 625, p: 2.8,  f: 67,   c: 2.6 },
+    { n: "Арахис жареный",             k: 585, p: 26,   f: 49,   c: 13 },
+    { n: "Миндаль",                    k: 579, p: 21,   f: 50,   c: 22 },
+    { n: "Арахисовая паста",           k: 590, p: 25,   f: 50,   c: 16 },
+    { n: "Сырок творожный глазир.",    k: 380, p: 8,    f: 24,   c: 33 },
+    { n: "Шоколад молочный",           k: 540, p: 7,    f: 31,   c: 57 },
+    { n: "Шоколад тёмный 70%",         k: 545, p: 8,    f: 36,   c: 45 },
+    { n: "Протеин сывороточный (порош)",k: 390, p: 75,  f: 6,    c: 9 },
+    { n: "Протеиновый батончик",       k: 330, p: 30,   f: 12,   c: 25 }
+  ];
 
   var MEALS = [
     { id: "breakfast", name: "Завтрак" },
@@ -219,8 +819,10 @@
     { id: "snack",     name: "Перекус" }
   ];
 
-  var PLAN = (window.SOLOFIT_WORKOUTS ? SOLOFIT_WORKOUTS.toPlan(SOLOFIT_WORKOUTS.todayId()) : []);
-  var WORKOUT_TITLE = window.SOLOFIT_WORKOUTS ? SOLOFIT_WORKOUTS.getDay(SOLOFIT_WORKOUTS.todayId()).title : "";
+  // PLAN — упражнения выбранной тренировки (массив обновляется «на месте», ссылка на него не меняется)
+  var PLAN = [];
+  var WORKOUT_TITLE = "";
+  var WK = window.SOLOFIT_WORKOUTS || null;
 
   var pad = function (n) { return n < 10 ? "0" + n : "" + n; };
   var round1 = function (x) { return Math.round(x * 10) / 10; };
@@ -233,61 +835,25 @@
   var now = new Date();
   var todayKey = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
   var currentUser = null;
-  var draft = { goal: "", height: "", weight: "", age: "", sex: "m", activity: "", experience: "" };
+  var draft = { goal: "", height: "", weight: "", age: "", sex: "m", activity: "" };
   var GOAL = { kcal: 2000, p: 130, f: 70, c: 230 };
   var db = { days: {} };
-
-  var cloudOk = false;   // данные из облака загружены, можно сохранять в облако
-  var cloudTimer = null;
 
   function storageKey() {
     return "solofit-v2-" + (currentUser && currentUser.id ? currentUser.id : "guest");
   }
-  function localLoad() {
-    try { return JSON.parse(localStorage.getItem(storageKey())); } catch (e) { return null; }
-  }
-  function localSave() {
-    try { localStorage.setItem(storageKey(), JSON.stringify(db)); } catch (e) {}
-  }
-  function cloudPush() {
-    if (!cloudOk || !sb || !currentUser) return;
-    sb.from("solofit_data")
-      .upsert({ user_id: currentUser.id, data: db, updated_at: new Date().toISOString() })
-      .then(function (r) { if (r.error) console.warn("sync:", r.error.message); });
-  }
-  function cloudSave() {
-    clearTimeout(cloudTimer);
-    cloudTimer = setTimeout(cloudPush, 800);
-  }
-  async function loadDb() {
-    cloudOk = false;
-    db = { days: {} };
-    var local = localLoad();
-    if (!sb || !currentUser) { if (local) db = local; return; }
-    try {
-      var r = await sb.from("solofit_data").select("data").eq("user_id", currentUser.id).maybeSingle();
-      if (r.error) throw r.error;
-      if (r.data && r.data.data) db = r.data.data;
-      else if (local) db = local;          // первый вход: переносим локальные данные в облако
-      cloudOk = true;
-      if (!db.days) db.days = {};
-      cloudSave();
-    } catch (e) {
-      if (local) db = local;               // нет сети: работаем с локальной копией, облако не трогаем
-    }
-    if (!db.days) db.days = {};
+  function loadDb() {
+    try { db = JSON.parse(localStorage.getItem(storageKey())) || { days: {} }; }
+    catch (e) { db = { days: {} }; }
+    if (!db.workout) db.workout = { prog: "", view: { w: 1, d: 0 }, marks: {} };
   }
   function saveDb() {
-    localSave();
-    cloudSave();
+    try { localStorage.setItem(storageKey(), JSON.stringify(db)); } catch (e) {}
   }
-  window.addEventListener("pagehide", function () {
-    if (cloudTimer) { clearTimeout(cloudTimer); cloudTimer = null; cloudPush(); }
-  });
   function day() {
     if (!db.days) db.days = {};
     if (!db.days[todayKey]) {
-      db.days[todayKey] = { meals: { breakfast: [], lunch: [], dinner: [], snack: [] }, sets: {} };
+      db.days[todayKey] = { meals: { breakfast: [], lunch: [], dinner: [], snack: [] } };
     }
     return db.days[todayKey];
   }
@@ -331,15 +897,9 @@
     getUser: function () { return currentUser; },
     getGoal: function () { return GOAL; },
     getDay: day,
-    getRoot: function () { return db; },
-    get sb() { return sb; },
-    get isConfirm() { return confirmFlow; },
-    showApp: function (u) { return showApp(u); },
-    onAuth: function (fn) { if (typeof fn === 'function') authHooks.push(fn); },
     save: saveDb,
     renderFood: renderFood,
     renderWorkout: renderWorkout,
-    selectFood: function (f) { if (currentMeal && f) openPortion(f); },
     addFoods: function (arr) {
       if (Array.isArray(arr)) arr.forEach(function (x) { FOODS.push(x); });
     },
@@ -371,28 +931,79 @@
     }
   };
 
-  // Пришли по ссылке из письма подтверждения? Тогда не пускаем сразу в приложение
-  var confirmFlow = /type=(signup|email)/.test(window.location.hash) || /[?&]code=/.test(window.location.search);
-
-  var authHooks = [];
-  function notifyAuth(user) {
-    authHooks.forEach(function (fn) {
-      try { var r = fn(user); if (r && r.catch) r.catch(function (e) { console.error(e); }); }
-      catch (e) { console.error(e); }
-    });
-  }
-
   // ==================== SUPABASE ====================
   var sb = null;
   if (window.supabase && window.supabase.createClient) {
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   }
 
-  async function showApp(user) {
+  function setMsg(id, text, kind) {
+    var el = $(id);
+    if (!el) return;
+    el.textContent = text;
+    el.className = "msg show " + kind;
+  }
+  function clearMsg(id) {
+    var el = $(id);
+    if (!el) return;
+    el.textContent = "";
+    el.className = "msg";
+  }
+  function setBusy(btnId, busy, idleText) {
+    var b = $(btnId);
+    b.disabled = busy;
+    b.textContent = busy ? "Подождите..." : idleText;
+  }
+  function validEmail(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s); }
+  function humanError(err) {
+    var m = (err && err.message || "").toLowerCase();
+    if (m.indexOf("invalid login") !== -1) return "Неверная почта или пароль.";
+    if (m.indexOf("email not confirmed") !== -1) return "Подтвердите почту: мы отправили письмо со ссылкой.";
+    if (m.indexOf("already registered") !== -1 || m.indexOf("already been registered") !== -1) return "Этот email уже зарегистрирован. Попробуйте войти.";
+    if (m.indexOf("password") !== -1 && m.indexOf("6") !== -1) return "Пароль должен быть не короче 6 символов.";
+    if (m.indexOf("rate limit") !== -1 || m.indexOf("too many") !== -1) return "Слишком много попыток. Подождите немного.";
+    if (m.indexOf("network") !== -1 || m.indexOf("failed to fetch") !== -1) return "Нет связи с сервером. Проверьте интернет.";
+    return "Что-то пошло не так. Попробуйте ещё раз.";
+  }
+
+  // ==================== ONBOARDING ROUTER ====================
+  function hideAgeWarn() {
+    $("ageWarnBox").classList.add("hidden");
+    $("warnStep1").classList.remove("hidden");
+    $("warnStep2").classList.add("hidden");
+  }
+
+  function showOnboardingScreen(viewId) {
+    $("appWrap").classList.add("hidden");
+    $("tabbar").classList.add("hidden");
+    $("onboardingWrap").classList.remove("hidden");
+    ["authView", "goalView", "metricsView", "activityView"].forEach(function (id) {
+      $(id).classList.toggle("hidden", id !== viewId);
+    });
+    hideAgeWarn();
+    window.scrollTo({ top: 0 });
+  }
+
+  function syncOnboardingUI() {
+    document.querySelectorAll(".goal-opt").forEach(function (b) {
+      b.classList.toggle("selected", b.getAttribute("data-goal") === draft.goal);
+    });
+    $("inputHeight").value = draft.height || "";
+    $("inputWeight").value = draft.weight || "";
+    $("inputAge").value = draft.age || "";
+    var isF = draft.sex === "f";
+    $("sexM").setAttribute("aria-selected", String(!isF));
+    $("sexF").setAttribute("aria-selected", String(isF));
+    document.querySelectorAll(".act-opt").forEach(function (b) {
+      b.classList.toggle("selected", b.getAttribute("data-activity") === draft.activity);
+    });
+  }
+
+  function showApp(user) {
     currentUser = user;
     var meta = user.user_metadata || {};
     GOAL = calcGoal(meta);
-    await loadDb();
+    loadDb();
 
     $("onboardingWrap").classList.add("hidden");
     $("appWrap").classList.remove("hidden");
@@ -409,10 +1020,162 @@
     $("profKcal").textContent = GOAL.kcal + " ккал (ИМТ " + (bmi || "—") + ")";
 
     renderFood();
+    pick = { step: "sex", sex: "", level: "", open: false };
     renderWorkout();
     hooks.onAppReady.forEach(function (fn) { try { fn(user, GOAL); } catch (e) {} });
   }
 
+  function routeUser(user) {
+    currentUser = user || null;
+    if (!user) return showOnboardingScreen("authView");
+
+    var meta = user.user_metadata || {};
+    draft = {
+      goal: meta.goal || "",
+      height: meta.height || "",
+      weight: meta.weight || "",
+      age: meta.age || "",
+      sex: meta.sex || "m",
+      activity: meta.activity || ""
+    };
+
+    syncOnboardingUI();
+    if (!draft.goal || !GOAL_LABELS[draft.goal]) return showOnboardingScreen("goalView");
+    if (!draft.height || !draft.weight || !draft.age) return showOnboardingScreen("metricsView");
+    if (!draft.activity || !ACTIVITY_MAP[draft.activity]) return showOnboardingScreen("activityView");
+    showApp(user);
+  }
+
+  // ==================== AUTH EVENTS ====================
+  function selectTab(which) {
+    var login = which === "login";
+    $("tabLogin").setAttribute("aria-selected", String(login));
+    $("tabSignup").setAttribute("aria-selected", String(!login));
+    $("formLogin").classList.toggle("hidden", !login);
+    $("formSignup").classList.toggle("hidden", login);
+    clearMsg("loginMsg"); clearMsg("signupMsg");
+  }
+  $("tabLogin").addEventListener("click", function () { selectTab("login"); });
+  $("tabSignup").addEventListener("click", function () { selectTab("signup"); });
+
+  $("sexM").addEventListener("click", function () { draft.sex = "m"; syncOnboardingUI(); });
+  $("sexF").addEventListener("click", function () { draft.sex = "f"; syncOnboardingUI(); });
+
+  $("formLogin").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    clearMsg("loginMsg");
+    if (!sb) return setMsg("loginMsg", "Библиотека Supabase не загрузилась. Проверьте интернет.", "err");
+    var email = $("loginEmail").value.trim();
+    var password = $("loginPassword").value;
+    if (!validEmail(email)) return setMsg("loginMsg", "Введите корректный email.", "err");
+    if (!password) return setMsg("loginMsg", "Введите пароль.", "err");
+
+    setBusy("loginBtn", true, "Войти");
+    var res = await sb.auth.signInWithPassword({ email: email, password: password });
+    setBusy("loginBtn", false, "Войти");
+    if (res.error) return setMsg("loginMsg", humanError(res.error), "err");
+    routeUser(res.data.user);
+  });
+
+  $("formSignup").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    clearMsg("signupMsg");
+    if (!sb) return setMsg("signupMsg", "Библиотека Supabase не загрузилась. Проверьте интернет.", "err");
+    var name = $("signupName").value.trim();
+    var email = $("signupEmail").value.trim();
+    var password = $("signupPassword").value;
+    if (!name) return setMsg("signupMsg", "Введите имя.", "err");
+    if (!validEmail(email)) return setMsg("signupMsg", "Введите корректный email.", "err");
+    if (password.length < 6) return setMsg("signupMsg", "Пароль должен быть не короче 6 символов.", "err");
+
+    setBusy("signupBtn", true, "Создать аккаунт");
+    var res = await sb.auth.signUp({ email: email, password: password, options: { data: { name: name } } });
+    setBusy("signupBtn", false, "Создать аккаунт");
+    if (res.error) return setMsg("signupMsg", humanError(res.error), "err");
+    if (res.data.session) return routeUser(res.data.user);
+    setMsg("signupMsg", "Аккаунт создан. Подтвердите почту " + email + " и войдите.", "ok");
+    $("formSignup").reset();
+  });
+
+  document.querySelectorAll(".goal-opt").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      draft.goal = btn.getAttribute("data-goal");
+      syncOnboardingUI();
+      showOnboardingScreen("metricsView");
+      setTimeout(function () { $("inputHeight").focus(); }, 60);
+    });
+  });
+
+  $("metricsBack").addEventListener("click", function () { showOnboardingScreen("goalView"); });
+
+  $("formMetrics").addEventListener("submit", function (e) {
+    e.preventDefault();
+    clearMsg("metricsMsg");
+    var h = parseFloat($("inputHeight").value);
+    var w = parseFloat($("inputWeight").value);
+    var age = parseInt($("inputAge").value, 10);
+
+    if (!h || h < 100 || h > 250) return setMsg("metricsMsg", "Введите рост от 100 до 250 см.", "err");
+    if (!w || w < 30 || w > 250) return setMsg("metricsMsg", "Введите вес от 30 до 250 кг.", "err");
+    if (!age || age < 10 || age > 100) return setMsg("metricsMsg", "Введите возраст от 10 до 100 лет.", "err");
+
+    draft.height = Math.round(h);
+    draft.weight = Math.round(w * 10) / 10;
+    draft.age = age;
+
+    var bmi = calcBMI(draft.height, draft.weight);
+    if (age < 18 && draft.goal === "weight_loss" && bmi < 25) {
+      var status = bmi < 18.5 ? "ниже нормы" : "в норме";
+      $("warnBmiText").textContent =
+        "Тебе " + age + " лет, а твой ИМТ — " + bmi + " (" + status + "). В этом возрасте лучше не уходить в жёсткое похудение. Предлагаем выбрать «Сброс жира» — более мягкий дефицит с акцентом на белок и сохранение мышц.";
+      $("ageWarnBox").classList.remove("hidden");
+      $("warnStep1").classList.remove("hidden");
+      $("warnStep2").classList.add("hidden");
+      return;
+    }
+
+    syncOnboardingUI();
+    showOnboardingScreen("activityView");
+  });
+
+  function switchToFatLoss() {
+    draft.goal = "fat_loss";
+    hideAgeWarn();
+    syncOnboardingUI();
+    showOnboardingScreen("activityView");
+  }
+  $("warnSwitchBtn").addEventListener("click", switchToFatLoss);
+  $("warnSwitchBtn2").addEventListener("click", switchToFatLoss);
+  $("warnDeclineBtn").addEventListener("click", function () {
+    $("warnStep1").classList.add("hidden");
+    $("warnStep2").classList.remove("hidden");
+  });
+  $("warnContinueRiskBtn").addEventListener("click", function () {
+    hideAgeWarn();
+    syncOnboardingUI();
+    showOnboardingScreen("activityView");
+  });
+
+  document.querySelectorAll(".act-opt").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      clearMsg("activityMsg");
+      draft.activity = btn.getAttribute("data-activity");
+      syncOnboardingUI();
+    });
+  });
+
+  $("activityBack").addEventListener("click", function () { showOnboardingScreen("metricsView"); });
+  $("activitySave").addEventListener("click", async function () {
+    clearMsg("activityMsg");
+    if (!draft.activity || !ACTIVITY_MAP[draft.activity]) {
+      return setMsg("activityMsg", "Выберите один из 5 уровней активности.", "err");
+    }
+    setBusy("activitySave", true, "Запустить SoloFit");
+    var res = await sb.auth.updateUser({ data: draft });
+    setBusy("activitySave", false, "Запустить SoloFit");
+    if (res.error) return setMsg("activityMsg", "Ошибка сохранения: " + res.error.message, "err");
+    showApp(res.data.user);
+  });
 
   // ==================== FOOD & PORTIONS ====================
   var currentMeal = null;
@@ -477,13 +1240,11 @@
 
   function renderFoodList() {
     var q = $("search").value.trim().toLowerCase();
-    var all = FOODS.filter(function (f) { return f.n.toLowerCase().indexOf(q) !== -1; });
-    var list = all.slice(0, q ? 200 : 60);
+    var list = FOODS.filter(function (f) { return f.n.toLowerCase().indexOf(q) !== -1; });
     var html = list.map(function (f) {
       return '<button class="food-btn" type="button" data-food="' + FOODS.indexOf(f) + '">' +
-             '<span>' + esc(fullName(f)) + '</span><span class="meta">' + f.k + ' ккал · Б' + f.p + '</span></button>';
+             '<span>' + esc(f.n) + '</span><span class="meta">' + f.k + ' ккал · Б' + f.p + '</span></button>';
     }).join("");
-    if (all.length > list.length) html += '<p class="empty">Показано ' + list.length + ' из ' + all.length + ' — уточните поиск</p>';
     $("foodList").innerHTML = html || '<p class="empty">Ничего не найдено — нажмите «+ Свой»</p>';
   }
 
@@ -501,18 +1262,6 @@
     $("scrim").hidden = true;
     currentMeal = null;
     selectedFood = null;
-  }
-
-  function fullName(f) { return f.b ? f.b + " " + f.n : f.n; }
-  function openPortion(f) {
-    selectedFood = f;
-    $("portionName").textContent = fullName(f);
-    $("portionPer100").textContent =
-      "На 100 г: " + f.k + " ккал · Б " + f.p + " · Ж " + f.f + " · У " + f.c;
-    $("grams").value = "100";
-    updatePortionPreview();
-    showSheetView("portion");
-    setTimeout(function () { $("grams").focus(); $("grams").select(); }, 50);
   }
 
   function openSheet(mealId) {
@@ -539,7 +1288,14 @@
   $("foodList").addEventListener("click", function (e) {
     var btn = e.target.closest("[data-food]");
     if (!btn || !currentMeal) return;
-    openPortion(FOODS[+btn.getAttribute("data-food")]);
+    selectedFood = FOODS[+btn.getAttribute("data-food")];
+    $("portionName").textContent = selectedFood.n;
+    $("portionPer100").textContent =
+      "На 100 г: " + selectedFood.k + " ккал · Б " + selectedFood.p + " · Ж " + selectedFood.f + " · У " + selectedFood.c;
+    $("grams").value = "100";
+    updatePortionPreview();
+    showSheetView("portion");
+    setTimeout(function () { $("grams").focus(); $("grams").select(); }, 50);
   });
 
   document.querySelectorAll("[data-preset-g]").forEach(function (b) {
@@ -556,7 +1312,7 @@
     if (!g || g <= 0) { $("grams").focus(); return; }
     var k = g / 100;
     day().meals[currentMeal].push({
-      name: fullName(selectedFood), g: g,
+      name: selectedFood.n, g: g,
       kcal: selectedFood.k * k, p: selectedFood.p * k, f: selectedFood.f * k, c: selectedFood.c * k
     });
     saveDb();
@@ -610,21 +1366,144 @@
   });
   $("editParamsBtn").addEventListener("click", function () {
     closeAllSheets();
-    if (window.SoloFit && SoloFit.auth) SoloFit.auth.edit();
+    syncOnboardingUI();
+    showOnboardingScreen("goalView");
   });
   $("logoutBtn").addEventListener("click", async function () {
     closeAllSheets();
     if (sb) await sb.auth.signOut();
-    notifyAuth(null);
+    routeUser(null);
+    selectTab("login");
   });
 
   // ==================== WORKOUT & TIMER ====================
+  var pick = { step: "sex", sex: "", level: "" };
+
+  function wstate() {
+    if (!db.workout) db.workout = { prog: "", view: { w: 1, d: 0 }, marks: {} };
+    var ws = db.workout;
+    if (!ws.view) ws.view = { w: 1, d: 0 };
+    if (!ws.marks) ws.marks = {};
+    return ws;
+  }
+  function sessKey(w, d) { return "w" + w + "-" + d; }
+  function sessMarks(ws, w, d) {
+    var k = sessKey(w, d);
+    if (!ws.marks[ws.prog]) ws.marks[ws.prog] = {};
+    if (!ws.marks[ws.prog][k]) ws.marks[ws.prog][k] = {};
+    return ws.marks[ws.prog][k];
+  }
+  function sessDone(ws, w, d) {
+    var sess = WK.session(ws.prog, w, d);
+    if (!sess) return false;
+    var m = (ws.marks[ws.prog] || {})[sessKey(w, d)] || {};
+    return sess.exercises.every(function (ex, i) {
+      var arr = m[i] || [];
+      for (var s2 = 0; s2 < ex.sets; s2++) if (!arr[s2]) return false;
+      return true;
+    });
+  }
+  function weekDone(ws, w) {
+    for (var d = 0; d < WK.days.length; d++) if (!sessDone(ws, w, d)) return false;
+    return true;
+  }
+  // первая ещё не выполненная тренировка программы
+  function nextSession(ws) {
+    var n = WK.weeksCount(ws.prog);
+    for (var w = 1; w <= n; w++) {
+      for (var d = 0; d < WK.days.length; d++) if (!sessDone(ws, w, d)) return { w: w, d: d };
+    }
+    return { w: n, d: WK.days.length - 1 };
+  }
+
+  function choiceHtml(attrs, title, desc, badge, disabled) {
+    return '<button class="choice-btn" type="button"' + (disabled ? ' disabled' : '') + ' ' + attrs + '>' +
+      '<div class="choice-top"><span class="choice-title">' + esc(title) + '</span>' +
+      (badge ? '<span class="choice-badge">' + esc(badge) + '</span>' : '') + '</div>' +
+      (desc ? '<span class="choice-desc">' + esc(desc) + '</span>' : '') + '</button>';
+  }
+
+  function renderPicker() {
+    var el = $("trainPicker");
+    var ws = wstate();
+    var html = "";
+    if (pick.step === "sex") {
+      html += '<h2>Программа тренировок</h2><p class="muted" style="margin:0">Для кого подобрать программу?</p>';
+      WK.sexes.forEach(function (x) { html += choiceHtml('data-pick-sex="' + x.id + '"', x.label, x.desc); });
+    } else if (pick.step === "level") {
+      html += '<h2>Ваш опыт</h2><p class="muted" style="margin:0">Сколько вы уже тренируетесь?</p>';
+      WK.levels.forEach(function (lv) {
+        var list = WK.find(pick.sex, lv.id);
+        html += choiceHtml('data-pick-level="' + lv.id + '"', lv.label,
+          list.length ? lv.desc : "Для этой категории программа пока не добавлена",
+          list.length ? "3 дня · 8 недель" : "Скоро", !list.length);
+      });
+      html += '<button class="btn ghost" type="button" data-pick-back="sex">Назад</button>';
+    } else if (pick.step === "variant") {
+      html += '<h2>Вариант программы</h2><p class="muted" style="margin:0">Выберите, что вам подходит</p>';
+      WK.find(pick.sex, pick.level).forEach(function (it) {
+        html += choiceHtml('data-pick-prog="' + it.id + '"', it.program.variant, it.program.variantDesc);
+      });
+      html += '<button class="btn ghost" type="button" data-pick-back="level">Назад</button>';
+    }
+    if (ws.prog) html += '<button class="btn ghost" type="button" data-pick-cancel="1">Остаться на текущей программе</button>';
+    el.innerHTML = html;
+  }
+
+  function chooseProgram(id) {
+    var ws = wstate();
+    ws.prog = id;
+    ws.view = nextSession(ws);
+    saveDb();
+    renderWorkout();
+  }
+
   function renderWorkout() {
-    var wt = $("workoutTitle");
-    if (wt && WORKOUT_TITLE) wt.textContent = WORKOUT_TITLE;
+    if (!WK) return;
+    var ws = wstate();
+    var hasProg = ws.prog && WK.get(ws.prog);
+    var showPicker = !hasProg || pick.open;
+    $("trainPicker").classList.toggle("hidden", !showPicker);
+    $("trainMain").classList.toggle("hidden", showPicker);
+
+    if (showPicker) {
+      PLAN.length = 0;
+      renderPicker();
+      return;
+    }
+
+    var prog = WK.get(ws.prog);
+    var nW = WK.weeksCount(ws.prog);
+    if (!ws.view || ws.view.w < 1 || ws.view.w > nW) ws.view = nextSession(ws);
+    var vw = ws.view.w, vd = Math.min(ws.view.d, WK.days.length - 1);
+    var sess = WK.session(ws.prog, vw, vd);
+
+    $("progTitle").textContent = prog.title;
+    $("progSub").textContent = "3 тренировки в неделю · " + nW + " недель";
+
+    var wh = "";
+    for (var w = 1; w <= nW; w++) {
+      wh += '<button class="chip' + (weekDone(ws, w) ? ' done' : '') + '" type="button" role="tab" aria-selected="' + (w === vw) + '" data-week="' + w + '">Нед. ' + w + '</button>';
+    }
+    $("weekChips").innerHTML = wh;
+    var dh = "";
+    WK.days.forEach(function (dd, i) {
+      dh += '<button class="chip day' + (sessDone(ws, vw, i) ? ' done' : '') + '" type="button" role="tab" aria-selected="' + (i === vd) + '" data-dayi="' + i + '">' + dd.short + '</button>';
+    });
+    $("dayChips").innerHTML = dh;
+    var sel = $("weekChips").querySelector('[aria-selected="true"]');
+    if (sel && sel.scrollIntoView) { try { sel.scrollIntoView({ block: "nearest", inline: "center" }); } catch (e) {} }
+
+    WORKOUT_TITLE = sess ? sess.title : "";
+    $("workoutTitle").textContent = WORKOUT_TITLE;
+
+    PLAN.length = 0;
+    if (sess) sess.exercises.forEach(function (x) { PLAN.push(x); });
+
+    var marksAll = sessMarks(ws, vw, vd);
     var html = "";
     PLAN.forEach(function (ex, i) {
-      var marks = day().sets[i] || [];
+      var marks = marksAll[i] || [];
       var done = 0, btns = "";
       for (var s = 0; s < ex.sets; s++) {
         var on = !!marks[s];
@@ -632,17 +1511,55 @@
         btns += '<button class="set" type="button" aria-pressed="' + on + '" data-ex="' + i + '" data-set="' + s + '">' + (s + 1) + '</button>';
       }
       html += '<div class="ex"><div class="ex-top"><span class="ex-name">' + esc(ex.name) + '</span>' +
-              '<span class="ex-scheme">' + ex.sets + ' × ' + ex.reps + '</span></div>' +
+              '<span class="ex-meta">' + (ex.levelLabel ? '<span class="badge-lv ' + esc(ex.level) + '">' + esc(ex.levelLabel) + '</span>' : '') +
+              '<span class="ex-scheme">' + ex.sets + ' × ' + esc(String(ex.reps).replace("-", "–")) + '</span></span></div>' +
               '<div class="sets">' + btns + '</div><div class="progress">' + done + ' из ' + ex.sets + ' подходов</div></div>';
     });
     $("exercises").innerHTML = html;
   }
 
+  $("trainPicker").addEventListener("click", function (e) {
+    var t;
+    if ((t = e.target.closest("[data-pick-sex]"))) { pick.sex = t.getAttribute("data-pick-sex"); pick.step = "level"; renderPicker(); return; }
+    if ((t = e.target.closest("[data-pick-level]"))) {
+      pick.level = t.getAttribute("data-pick-level");
+      var list = WK.find(pick.sex, pick.level);
+      if (list.length === 1) { pick.open = false; chooseProgram(list[0].id); }
+      else if (list.length > 1) { pick.step = "variant"; renderPicker(); }
+      return;
+    }
+    if ((t = e.target.closest("[data-pick-prog]"))) { pick.open = false; chooseProgram(t.getAttribute("data-pick-prog")); return; }
+    if ((t = e.target.closest("[data-pick-back]"))) { pick.step = t.getAttribute("data-pick-back"); renderPicker(); return; }
+    if (e.target.closest("[data-pick-cancel]")) { pick.open = false; renderWorkout(); }
+  });
+
+  $("changeProgBtn").addEventListener("click", function () {
+    pick = { step: "sex", sex: "", level: "", open: true };
+    renderWorkout();
+  });
+
+  $("weekChips").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-week]");
+    if (!b) return;
+    wstate().view.w = +b.getAttribute("data-week");
+    saveDb();
+    renderWorkout();
+  });
+  $("dayChips").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-dayi]");
+    if (!b) return;
+    wstate().view.d = +b.getAttribute("data-dayi");
+    saveDb();
+    renderWorkout();
+  });
+
   $("exercises").addEventListener("click", function (e) {
     var b = e.target.closest("[data-set]");
     if (!b) return;
     var i = +b.getAttribute("data-ex"), s = +b.getAttribute("data-set");
-    var marks = day().sets[i] || (day().sets[i] = []);
+    var ws = wstate();
+    var all = sessMarks(ws, ws.view.w, ws.view.d);
+    var marks = all[i] || (all[i] = []);
     marks[s] = !marks[s];
     saveDb();
     renderWorkout();
@@ -694,24 +1611,20 @@
 
   if (sb) {
     sb.auth.onAuthStateChange(function (event, session) {
-      if (session && session.user) notifyAuth(session.user);
-      else if (event === "SIGNED_OUT") notifyAuth(null);
+      if (session && session.user) routeUser(session.user);
+      else if (event === "SIGNED_OUT") routeUser(null);
     });
     sb.auth.getSession().then(function (r) {
-      notifyAuth(r.data && r.data.session ? r.data.session.user : null);
+      routeUser(r.data && r.data.session ? r.data.session.user : null);
     });
   }
 })();
 </script>
 
-<!-- ==================== МОДУЛИ ====================
-     Подключаются ПОСЛЕ основного скрипта. Новые модули — сюда одной строкой. -->
-<script src="auth.js"></script>
+<!-- ==================== ЗОНА ПОДКЛЮЧЕНИЯ ОТДЕЛЬНЫХ ФИШЕК ==================== -->
+<!-- Новые модули клади рядом с index.html и подключай сюда одной строкой:
 <script src="water.js"></script>
-<script src="sleep.js"></script>
-<script src="foods-online.js"></script>
-<script src="profile.js"></script>
-<script src="support.js"></script>
-<script src="nav.js"></script>
+<script src="shop-api.js"></script>
+-->
 </body>
 </html>
