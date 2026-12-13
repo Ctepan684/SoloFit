@@ -1020,7 +1020,7 @@
     $("profKcal").textContent = GOAL.kcal + " ккал (ИМТ " + (bmi || "—") + ")";
 
     renderFood();
-    pick = { step: "sex", sex: "", level: "", open: false };
+    pick = { chosen: [], open: false };
     renderWorkout();
     hooks.onAppReady.forEach(function (fn) { try { fn(user, GOAL); } catch (e) {} });
   }
@@ -1377,7 +1377,8 @@
   });
 
   // ==================== WORKOUT & TIMER ====================
-  var pick = { step: "sex", sex: "", level: "" };
+  // Выбор программы: pick.chosen = [{key, val}] — ответы пользователя по шагам
+  var pick = { chosen: [], open: false };
 
   function wstate() {
     if (!db.workout) db.workout = { prog: "", view: { w: 1, d: 0 }, marks: {} };
@@ -1404,16 +1405,16 @@
     });
   }
   function weekDone(ws, w) {
-    for (var d = 0; d < WK.days.length; d++) if (!sessDone(ws, w, d)) return false;
+    for (var d = 0; d < WK.daysCount(ws.prog); d++) if (!sessDone(ws, w, d)) return false;
     return true;
   }
   // первая ещё не выполненная тренировка программы
   function nextSession(ws) {
     var n = WK.weeksCount(ws.prog);
     for (var w = 1; w <= n; w++) {
-      for (var d = 0; d < WK.days.length; d++) if (!sessDone(ws, w, d)) return { w: w, d: d };
+      for (var d = 0; d < WK.daysCount(ws.prog); d++) if (!sessDone(ws, w, d)) return { w: w, d: d };
     }
-    return { w: n, d: WK.days.length - 1 };
+    return { w: n, d: WK.daysCount(ws.prog) - 1 };
   }
 
   function choiceHtml(attrs, title, desc, badge, disabled) {
@@ -1423,29 +1424,25 @@
       (desc ? '<span class="choice-desc">' + esc(desc) + '</span>' : '') + '</button>';
   }
 
+  function pickSel() {
+    var sel = {};
+    pick.chosen.forEach(function (c) { sel[c.key] = c.val; });
+    return sel;
+  }
+
   function renderPicker() {
     var el = $("trainPicker");
     var ws = wstate();
+    var r = WK.next(pickSel());
+    if (r && r.done) { pick.open = false; chooseProgram(r.done); return; }
     var html = "";
-    if (pick.step === "sex") {
-      html += '<h2>Программа тренировок</h2><p class="muted" style="margin:0">Для кого подобрать программу?</p>';
-      WK.sexes.forEach(function (x) { html += choiceHtml('data-pick-sex="' + x.id + '"', x.label, x.desc); });
-    } else if (pick.step === "level") {
-      html += '<h2>Ваш опыт</h2><p class="muted" style="margin:0">Сколько вы уже тренируетесь?</p>';
-      WK.levels.forEach(function (lv) {
-        var list = WK.find(pick.sex, lv.id);
-        html += choiceHtml('data-pick-level="' + lv.id + '"', lv.label,
-          list.length ? lv.desc : "Для этой категории программа пока не добавлена",
-          list.length ? "3 дня · 8 недель" : "Скоро", !list.length);
+    if (r && r.step) {
+      html += '<h2>' + esc(r.step.title) + '</h2><p class="muted" style="margin:0">' + esc(r.step.ask) + '</p>';
+      r.step.options.forEach(function (o) {
+        html += choiceHtml('data-pick="' + esc(r.step.key) + ':' + esc(o.value) + '"', o.label, o.desc);
       });
-      html += '<button class="btn ghost" type="button" data-pick-back="sex">Назад</button>';
-    } else if (pick.step === "variant") {
-      html += '<h2>Вариант программы</h2><p class="muted" style="margin:0">Выберите, что вам подходит</p>';
-      WK.find(pick.sex, pick.level).forEach(function (it) {
-        html += choiceHtml('data-pick-prog="' + it.id + '"', it.program.variant, it.program.variantDesc);
-      });
-      html += '<button class="btn ghost" type="button" data-pick-back="level">Назад</button>';
     }
+    if (pick.chosen.length) html += '<button class="btn ghost" type="button" data-pick-back="1">Назад</button>';
     if (ws.prog) html += '<button class="btn ghost" type="button" data-pick-cancel="1">Остаться на текущей программе</button>';
     el.innerHTML = html;
   }
@@ -1472,22 +1469,23 @@
       return;
     }
 
-    var prog = WK.get(ws.prog);
     var nW = WK.weeksCount(ws.prog);
+    var nD = WK.daysCount(ws.prog);
     if (!ws.view || ws.view.w < 1 || ws.view.w > nW) ws.view = nextSession(ws);
-    var vw = ws.view.w, vd = Math.min(ws.view.d, WK.days.length - 1);
+    var vw = ws.view.w, vd = Math.min(ws.view.d, nD - 1);
     var sess = WK.session(ws.prog, vw, vd);
 
-    $("progTitle").textContent = prog.title;
-    $("progSub").textContent = "3 тренировки в неделю · " + nW + " недель";
+    var inf = WK.info(ws.prog);
+    $("progTitle").textContent = inf.title;
+    $("progSub").textContent = inf.sub;
 
     var wh = "";
     for (var w = 1; w <= nW; w++) {
-      wh += '<button class="chip' + (weekDone(ws, w) ? ' done' : '') + '" type="button" role="tab" aria-selected="' + (w === vw) + '" data-week="' + w + '">Нед. ' + w + '</button>';
+      wh += '<button class="chip' + (weekDone(ws, w) ? ' done' : '') + '" type="button" role="tab" aria-selected="' + (w === vw) + '" data-week="' + w + '">' + inf.unitShort + ' ' + w + '</button>';
     }
     $("weekChips").innerHTML = wh;
     var dh = "";
-    WK.days.forEach(function (dd, i) {
+    inf.days.forEach(function (dd, i) {
       dh += '<button class="chip day' + (sessDone(ws, vw, i) ? ' done' : '') + '" type="button" role="tab" aria-selected="' + (i === vd) + '" data-dayi="' + i + '">' + dd.short + '</button>';
     });
     $("dayChips").innerHTML = dh;
@@ -1519,22 +1517,19 @@
   }
 
   $("trainPicker").addEventListener("click", function (e) {
-    var t;
-    if ((t = e.target.closest("[data-pick-sex]"))) { pick.sex = t.getAttribute("data-pick-sex"); pick.step = "level"; renderPicker(); return; }
-    if ((t = e.target.closest("[data-pick-level]"))) {
-      pick.level = t.getAttribute("data-pick-level");
-      var list = WK.find(pick.sex, pick.level);
-      if (list.length === 1) { pick.open = false; chooseProgram(list[0].id); }
-      else if (list.length > 1) { pick.step = "variant"; renderPicker(); }
+    var t = e.target.closest("[data-pick]");
+    if (t) {
+      var kv = t.getAttribute("data-pick").split(":");
+      pick.chosen.push({ key: kv[0], val: kv[1] });
+      renderPicker();
       return;
     }
-    if ((t = e.target.closest("[data-pick-prog]"))) { pick.open = false; chooseProgram(t.getAttribute("data-pick-prog")); return; }
-    if ((t = e.target.closest("[data-pick-back]"))) { pick.step = t.getAttribute("data-pick-back"); renderPicker(); return; }
+    if (e.target.closest("[data-pick-back]")) { pick.chosen.pop(); renderPicker(); return; }
     if (e.target.closest("[data-pick-cancel]")) { pick.open = false; renderWorkout(); }
   });
 
   $("changeProgBtn").addEventListener("click", function () {
-    pick = { step: "sex", sex: "", level: "", open: true };
+    pick = { chosen: [], open: true };
     renderWorkout();
   });
 
